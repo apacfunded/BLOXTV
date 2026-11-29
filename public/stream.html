@@ -19,7 +19,7 @@
   .portrait .stage { width:1080px; height:1920px; grid-template-columns:1fr; grid-template-rows:1060px 1fr; gap:36px; padding:48px; justify-items:center; }
   /* The TV from the site, big enough for the stream */
   .phone { width:620px; height:1000px; border-radius:48px; background:linear-gradient(180deg,#8a1f2a,#5b1119 60%,#3f0b11); padding:28px 28px 60px; box-shadow:0 40px 90px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.12); position:relative; }
-  .phone::before { content:""; position:absolute; left:50%; top:-30px; width:80px; height:40px; margin-left:-40px; border-radius:40px 40px 8px 8px; background:radial-gradient(circle at 50% 35%, #ff6b7a, var(--accent) 55%, #7a0f1b); box-shadow:0 0 36px rgba(255,59,78,.7); animation:siren 1.1s ease-in-out infinite; }
+  .phone::before { content:""; position:absolute; left:50%; top:-30px; width:80px; height:40px; margin-left:-40px; border-radius:40px 40px 8px 8px; background:radial-gradient(circle at 50% 35%, #ff6b7a, var(--accent) 55%, #7a0f1b); box-shadow:0 0 36px rgba(255,59,78,.7); animation:siren 1.1s steps(2) infinite; }
   @keyframes siren { 50% { box-shadow:0 0 70px rgba(255,59,78,1), 0 0 120px rgba(255,59,78,.5) } }
   .phone::after { content:"BLOXTV"; position:absolute; left:40px; bottom:18px; font:700 20px 'Chakra Petch'; letter-spacing:.14em; color:#ffd7dc; }
   .knobs { position:absolute; right:40px; bottom:14px; display:flex; gap:12px; }
@@ -81,7 +81,9 @@
   /* Full-screen premiere: the new episode fills the whole stream, a blurred copy fills the sides. */
   .theater { position:absolute; inset:0; z-index:5; background:#000; display:none; }
   .theater.show { display:block; }
-  .theater .blur { position:absolute; inset:-40px; width:calc(100% + 80px); height:calc(100% + 80px); object-fit:cover; filter:blur(40px) brightness(.45); }
+  .theater .blur { position:absolute; inset:0; width:100%; height:100%; image-rendering:auto; }
+  .theater .dim { position:absolute; inset:0; background:rgba(0,0,0,.55); }
+  .phone.on .off { display:none; }
   .theater .main { position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%); height:100%; aspect-ratio:9/16; object-fit:cover; box-shadow:0 0 120px rgba(0,0,0,.8); }
   .theater .badge { position:absolute; top:40px; left:50%; transform:translateX(-50%); background:var(--live); color:#fff; font:700 30px 'Chakra Petch'; letter-spacing:.08em; padding:10px 24px; border-radius:10px; animation:blink 1.2s steps(2) infinite; }
   .theater .title { position:absolute; bottom:40px; left:50%; transform:translateX(-50%); white-space:nowrap; font:700 34px 'Chakra Petch'; color:#fff; text-shadow:0 2px 10px #000; }
@@ -129,7 +131,15 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const sol = (n) => (n >= 1 ? n.toFixed(2) : n.toFixed(3)) + " SOL";
-  let S = null, player = null, playing = null, queue = [], seenReady = null;
+  let S = null, player = null, playing = null, queue = [], seenReady = null, nextTimer = 0, inTheater = false;
+  const later = (fn, ms) => { clearTimeout(nextTimer); nextTimer = setTimeout(fn, ms); };
+  // Only one thing on the page may make sound: when a video with sound starts, every other one stops.
+  document.addEventListener("play", (e) => {
+    if (e.target.muted) return;
+    document.querySelectorAll("video, audio").forEach((m) => { if (m !== e.target && !m.muted && !m.paused) m.pause(); });
+  }, true);
+  // Stop a video and free its decoder before it's thrown away.
+  const release = (v) => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} };
 
   function playNext() {
     const ready = S.episodes.filter((e) => e.status === "ready");
@@ -139,49 +149,57 @@
     start(ep, "NOW PLAYING");
   }
   function start(ep, tag) {
+    clearTimeout(nextTimer);
+    if (inTheater) return; // a premiere/marathon is on screen; it calls start() itself when it's done
     player?.destroy();
     playing = ep;
     $("#tag").textContent = `${tag} · EP ${ep.number}`;
-    player = ReelPlayer.for($("#phone"), ep, { voice: q.get("voice") === "1", sound: true, onEnd: () => setTimeout(playNext, 1200) });
+    player = ReelPlayer.for($("#phone"), ep, { voice: q.get("voice") === "1", sound: true, onEnd: () => later(playNext, 1200) });
+    $("#phone").classList.add("on");
     player.play();
     renderStatus();
   }
   // Full-screen playback (theater): one episode fills the stream with sound; the sides show a blurred copy.
   function theater(ep, badge, onDone) {
     const t = $("#theater");
-    t.innerHTML = `<video class="blur" src="${esc(ep.videoUrl)}" muted playsinline></video><video class="main" src="${esc(ep.videoUrl)}" playsinline></video>
+    t.querySelectorAll("video").forEach(release); clearInterval(t._blur);
+    t.innerHTML = `<canvas class="blur" width="32" height="18"></canvas><div class="dim"></div><video class="main" src="${esc(ep.videoUrl)}" playsinline></video>
       <div class="badge">${esc(badge)}</div><div class="title">${esc(ep.cliffhanger ? "“" + ep.cliffhanger + "”" : ep.title)}</div>`;
     t.classList.add("show");
-    const [blur, main] = t.querySelectorAll("video");
+    const main = t.querySelector("video"), blur = t.querySelector("canvas").getContext("2d");
+    // Repaint the blurred sides from the main video 5 times a second; the browser's upscaling does the blur.
+    t._blur = setInterval(() => { if (main.readyState >= 2) blur.drawImage(main, 0, 0, 32, 18); }, 200);
     let finished = false;
-    const finish = () => { if (finished) return; finished = true; setTimeout(onDone, 1200); };
+    const finish = () => { if (finished) return; finished = true; clearInterval(t._blur); later(onDone, 1200); };
     main.addEventListener("ended", finish);
     main.addEventListener("error", finish);
-    blur.play().catch(() => {}); main.play().catch(() => { main.muted = true; main.play().catch(finish); });
+    main.play().catch(() => { main.muted = true; main.play().catch(finish); });
   }
-  const closeTheater = () => { $("#theater").classList.remove("show"); $("#theater").innerHTML = ""; };
+  const closeTheater = () => { const t = $("#theater"); clearInterval(t._blur); t.querySelectorAll("video").forEach(release); t.classList.remove("show"); t.innerHTML = ""; inTheater = false; };
 
   // A new episode premieres full screen, then the normal layout returns with it in the TV.
   // If it closes a season, the whole season plays back to back first.
   function premiere(ep) {
     $("#premiere").innerHTML = `<div>PREMIERE<small>Episode ${ep.number}: ${esc(ep.title)}</small></div>`;
     $("#premiere").classList.add("show");
-    player?.pause();
+    clearTimeout(nextTimer); clearTimeout(premiereTimer);
+    player?.pause(); inTheater = true;
     const back = () => { closeTheater(); queue = []; start(ep, "NOW PLAYING"); };
     const seasonLen = S.coin.seasonLength || 10;
     const after = ep.number % seasonLen === 0 ? () => marathon(ep.season, back) : back;
-    setTimeout(() => {
+    premiereTimer = setTimeout(() => {
       $("#premiere").classList.remove("show");
       if (!ep.videoUrl) return after();
       theater(ep, `PREMIERE · EPISODE ${ep.number}`, after);
     }, 3000);
   }
+  let premiereTimer = 0;
   // Season marathon: every episode of the season, in order, full screen.
   function marathon(season, onDone) {
     const eps = S.episodes.filter((e) => e.status === "ready" && e.videoUrl && e.season === season).sort((a, b) => a.number - b.number);
     $("#premiere").innerHTML = `<div>SEASON ${season}<small>The whole season, from the start</small></div>`;
     $("#premiere").classList.add("show");
-    setTimeout(() => {
+    premiereTimer = setTimeout(() => {
       $("#premiere").classList.remove("show");
       let i = 0;
       const next = () => { if (i >= eps.length) return onDone(); const e = eps[i++]; theater(e, `SEASON ${season} · EPISODE ${e.number} OF ${eps.length}`, next); };
@@ -228,7 +246,17 @@
     $("#fund-pct").textContent = Math.round(p * 100) + "%";
   }
 
-  async function refresh() {
+  // The server sends an "episode" event on every render-progress tick; reloading and rebuilding the page for each
+  // one made the stream stutter. Collapse bursts into one reload at most every 2 seconds, never two at once.
+  let refreshing = false, again = false, lastRefresh = 0, refreshTimer = 0;
+  function refresh() {
+    if (refreshing) { again = true; return; }
+    const wait = lastRefresh + 2000 - Date.now();
+    if (wait > 0) { if (!refreshTimer) refreshTimer = setTimeout(() => { refreshTimer = 0; refresh(); }, wait); return; }
+    refreshing = true; lastRefresh = Date.now();
+    load().catch((e) => console.warn("refresh failed", e)).finally(() => { refreshing = false; if (again) { again = false; refresh(); } });
+  }
+  async function load() {
     S = await (await fetch("/api/state")).json();
     document.documentElement.style.setProperty("--c", S.coin.color);
     $("#town").textContent = S.coin.name || "BloxTV";
@@ -238,7 +266,7 @@
     const newest = S.episodes.find((e) => e.status === "ready");
     if (seenReady === null) { seenReady = newest?.id || ""; playNext(); }
     else if (newest && newest.id !== seenReady) { seenReady = newest.id; premiere(newest); }
-    else if (!playing) playNext();
+    else if (!playing && !inTheater) playNext();
   }
 
   const es = new EventSource("/api/events");

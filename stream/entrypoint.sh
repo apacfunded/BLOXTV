@@ -17,6 +17,7 @@ log() { echo "[streamer] $(date -u +%H:%M:%S) $*"; }
 # Wait until the site answers, so the browser doesn't open an error page.
 until curl -sf "$SITE_URL/api/state" >/dev/null; do log "waiting for $SITE_URL"; sleep 5; done
 
+rm -f /tmp/.X99-lock /tmp/.X11-unix/X99  # left behind if the container restarted
 Xvfb :99 -screen 0 "${W}x${H}x24" -nolisten tcp >/tmp/xvfb.log 2>&1 &
 sleep 1
 # Sound: a PulseAudio null sink the browser plays into; ffmpeg records its monitor.
@@ -25,10 +26,10 @@ for i in $(seq 1 20); do pactl info >/dev/null 2>&1 && break; sleep 0.5; done
 pactl load-module module-null-sink sink_name=stream sink_properties=device.description=stream >/dev/null 2>&1 || true
 pactl set-default-sink stream >/dev/null 2>&1 || true
 if pactl list short sinks 2>/dev/null | grep -q "stream"; then
-  AUDIO_IN=(-f pulse -i stream.monitor)
+  AUDIO_IN=(-thread_queue_size 1024 -f pulse -i stream.monitor)
   log "audio: PulseAudio sink ready"
 else
-  AUDIO_IN=(-f lavfi -i anullsrc=r=44100:cl=stereo)
+  AUDIO_IN=(-thread_queue_size 1024 -f lavfi -i anullsrc=r=44100:cl=stereo)
   log "WARNING: PulseAudio failed, streaming SILENT audio. $(tail -n 3 /tmp/pulse.log 2>/dev/null | tr '\n' ' ')"
 fi
 
@@ -40,10 +41,11 @@ browser() {
 }
 encoder() {
   ffmpeg -hide_banner -loglevel warning \
-    -probesize 20M -f x11grab -framerate "$FPS" -video_size "${W}x${H}" -draw_mouse 0 -i :99 \
+    -probesize 20M -thread_queue_size 1024 -f x11grab -framerate "$FPS" -video_size "${W}x${H}" -draw_mouse 0 -i :99 \
     "${AUDIO_IN[@]}" \
     -c:v libx264 -preset "${PRESET:-ultrafast}" -tune zerolatency -threads 0 -pix_fmt yuv420p -g "$((FPS * 2))" -keyint_min "$FPS" \
     -b:v "${VIDEO_BITRATE:-4500k}" -maxrate "${VIDEO_BITRATE:-4500k}" -bufsize "$((2 * ${VIDEO_BITRATE%k}))k" \
+    -fps_mode cfr -r "$FPS" -af aresample=async=1000 \
     -c:a aac -b:a "${AUDIO_BITRATE:-160k}" -ar 44100 -ac 2 \
     "$@"
 }
@@ -62,12 +64,12 @@ fi
 # WHIP wants H.264 baseline without B-frames and 48 kHz stereo Opus; the key travels as a Bearer token.
 whip_encoder() {
   ffmpeg -hide_banner -loglevel warning \
-    -probesize 20M -f x11grab -framerate "$FPS" -video_size "${W}x${H}" -draw_mouse 0 -i :99 \
+    -probesize 20M -thread_queue_size 1024 -f x11grab -framerate "$FPS" -video_size "${W}x${H}" -draw_mouse 0 -i :99 \
     "${AUDIO_IN[@]}" \
     -c:v libx264 -preset "${PRESET:-ultrafast}" -tune zerolatency -profile:v baseline -bf 0 -threads 0 -pix_fmt yuv420p \
     -g "$((FPS * 2))" -keyint_min "$FPS" \
     -b:v "${VIDEO_BITRATE:-4500k}" -maxrate "${VIDEO_BITRATE:-4500k}" -bufsize "$((2 * ${VIDEO_BITRATE%k}))k" \
-    -fps_mode cfr -r "$FPS" \
+    -fps_mode cfr -r "$FPS" -af aresample=async=1000 \
     -c:a libopus -b:a "${AUDIO_BITRATE:-128k}" -ar 48000 -ac 2 -application lowdelay \
     -f whip -authorization "$STREAM_KEY" "$@"
 }

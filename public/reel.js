@@ -311,7 +311,7 @@
     }
     pause() { this.playing = false; this.video.pause(); speechSynthesis?.cancel(); this.opts.onState?.(false); }
     toggle() { this.playing ? this.pause() : this.play(); }
-    destroy() { this.pause(); this.video.removeAttribute("src"); this.canvas.remove(); }
+    destroy() { this.pause(); this.video.removeAttribute("src"); this.video.load(); this.canvas.remove(); } // load() frees the decoder
     async record() { throw new Error("This episode is already a real video. Save the clips from the script panel."); }
   }
   // FilePlayer: a finished episode file (narration, captions and music already in it).
@@ -327,7 +327,7 @@
     play() { this.playing = true; this.video.play().catch(() => { this.video.muted = true; this.video.play().catch(() => {}); }); this.opts.onState?.(true); }
     pause() { this.playing = false; this.video.pause(); this.opts.onState?.(false); }
     toggle() { this.playing ? this.pause() : this.play(); }
-    destroy() { this.pause(); this.video.removeAttribute("src"); this.canvas.remove(); }
+    destroy() { this.pause(); this.video.removeAttribute("src"); this.video.load(); this.canvas.remove(); } // load() frees the decoder
     async record() { throw new Error("This episode is already a finished video."); }
   }
   // Pick the right player for an episode.
