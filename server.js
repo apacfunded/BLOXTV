@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { COIN } from "./lib/config.js";
 import { load, getDb } from "./lib/store.js";
-import { state, addFees, subscribe, completeEpisode, maybeProduce, renderProgress, setViewers, onChatMessage, siteVote, setChatStatus, startTestEpisode, clearPreviewEpisodes, resetShow, importEpisode, holdFrom, startRelease, stopRelease, releaseStatus, tickRelease } from "./lib/show.js";
+import { state, addFees, subscribe, completeEpisode, maybeProduce, renderProgress, setViewers, onChatMessage, siteVote, setChatStatus, startTestEpisode, clearPreviewEpisodes, resetShow, restartShow, importEpisode, holdFrom, startRelease, stopRelease, releaseStatus, tickRelease } from "./lib/show.js";
 import { ensurePoll } from "./lib/votes.js";
 import { startPumpChat } from "./lib/pumpchat.js";
 import { episodeFile } from "./lib/assemble.js";
@@ -101,6 +101,7 @@ const routes = [
     const ip = req.socket.remoteAddress || "";
     if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(ip)) return [403, { error: "Admin routes only work from inside the server." }];
     if (body.confirm !== "RESET") return [400, { error: "Send {\"confirm\":\"RESET\"} to wipe everything." }];
+    if (body.keepEpisodes) { const k = restartShow(); return k.error ? [409, k] : k; } // restart from episode 1, keep the videos
     const r = resetShow();
     const epDir = path.resolve("data/episodes");
     if (r.ok && fs.existsSync(epDir)) for (const d of fs.readdirSync(epDir, { withFileTypes: true })) if (d.isDirectory() && d.name !== "stream-test") fs.rmSync(path.join(path.resolve("data/episodes"), d.name), { recursive: true, force: true });

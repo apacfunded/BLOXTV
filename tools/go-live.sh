@@ -59,11 +59,23 @@ DOMAIN=$(envget DOMAIN)
 echo; echo "Test recorded. Watch it here and check the picture and the sound:"
 echo "   https://${DOMAIN:-your-site}/episodes/stream-test.mp4"
 
+echo; echo "== Restart the show (optional)"
+echo "This hides every episode and queues them to premiere again from episode 1 when you go live."
+echo "It clears the fund, the fee list and the votes. The episode videos are kept."
+read -r -p "Restart from episode 1? Type restart (or press Enter to skip): " rs </dev/tty
+if [ "$rs" = "restart" ]; then docker compose exec -T web node tools/restart.mjs; fi
+
 echo; echo "== 4/4 Go live"
 if [ -z "$RTMP" ] || [ -z "$KEY" ]; then echo "No stream address/key yet, so the stream was not started. Run this again when you have them."; exit 0; fi
 read -r -p "Start the live stream now? Type yes: " go </dev/tty
 [ "$go" = "yes" ] || { echo "Not started. Run this again when you're ready."; exit 0; }
 docker compose up -d streamer
+# Episodes waiting in the queue premiere one at a time: the first now, then one every few minutes.
+if docker compose exec -T web node tools/release.mjs status | grep -q "^Queued"; then
+  read -r -p "Minutes between episode premieres [5]: " every </dev/tty
+  sleep 20   # let the stream come up so the first premiere is seen
+  docker compose exec -T web node tools/release.mjs start "${every:-5}"
+fi
 echo "Stream starting. The log follows for 40 seconds (the stream keeps running after):"
 timeout 40 docker compose logs -f --since 5s streamer || true
 echo; echo "Done. The stream should show on the coin's pump.fun page within a minute."
