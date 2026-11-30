@@ -23,6 +23,7 @@ services:
       SITE_URL: http://web:3000
       RTMP_URL: ${RTMP_URL:-}
       STREAM_KEY: ${STREAM_KEY:-}
+      FPS: ${STREAM_FPS:-30}   # the episodes are 30 fps; capturing at another rate makes motion judder
     volumes:
       - ./data/episodes:/out
     shm_size: "1gb"
