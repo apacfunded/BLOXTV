@@ -1,4 +1,4 @@
-# BloxTV · Season 1 bible: "The Flats"
+# TownTV · Season 1 bible: "The Flats"
 
 The one story the show tells. The writer model gets this every episode; the offline fallback follows it too.
 

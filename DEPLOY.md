@@ -25,7 +25,7 @@ docker compose up -d --build
 
 Open https://bloxtv.lol. The first load can take a minute while the certificate is issued.
 
-## Everyday commands (run inside `bloxtv/`)
+## Everyday commands (run inside `towntv/`)
 ```bash
 docker compose logs -f web         # show logic, fees, votes, episode pipeline
 docker compose logs -f streamer    # the pump.fun stream
@@ -36,7 +36,7 @@ docker compose restart streamer    # restart just the stream
 ## Firewall
 Allow ports 22, 80 and 443 only. In DigitalOcean: Networking → Firewalls → inbound SSH, HTTP, HTTPS.
 
-## Launch day checklist (run inside `bloxtv/`)
+## Launch day checklist (run inside `towntv/`)
 
 Before launch, with nothing rendering:
 
