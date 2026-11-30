@@ -19,7 +19,8 @@ NAME=$(ask "Coin name" "$(cfg name)")
 TICKER=$(ask "Ticker, without the \$" "$(cfg ticker)")
 MINT=$(ask "Mint address (from the coin's pump.fun URL)" "$(cfg mint)")
 WALLET=$(ask "Creator wallet (the wallet that made the coin)" "$(cfg creatorWallet)")
-XLINK=$(ask "X link" "$(cfg x)")
+XCUR=$(cfg x); case "$XCUR" in *BloxTV_Sol*|"") XCUR="https://x.com/townTV_sol";; esac   # the old account is gone
+XLINK=$(ask "X link" "$XCUR")
 cp coin.config.json "coin.config.json.bak"
 python3 - "$NAME" "$TICKER" "$MINT" "$WALLET" "$XLINK" <<'PY'
 import json, sys
