@@ -30,13 +30,18 @@ d.setdefault("links", {})["x"] = x
 json.dump(d, open("coin.config.json", "w"), indent=2); open("coin.config.json", "a").write("\n")
 PY
 
+echo; echo "== Website address (the domain must already point at this server's IP in your DNS settings)"
+DOMAIN_NEW=$(ask "Domain, without https://" "$(envget DOMAIN)")
+DOMAIN_NEW=$(echo "$DOMAIN_NEW" | sed -E 's#^https?://##; s#/.*$##; s#^www\.##' | tr 'A-Z' 'a-z')
+
 echo; echo "== 2/4 The stream (pump.fun > your coin > Start Livestream > Generate RTMP credentials)"
 RTMP=$(ask "Stream address (RTMP URL)" "$(envget RTMP_URL)")
 KEY=$(ask "Stream key" "$(envget STREAM_KEY)" secret)
 cp .env .env.bak
-python3 - "$RTMP" "$KEY" <<'PY'
+python3 - "$RTMP" "$KEY" "$DOMAIN_NEW" <<'PY'
 import sys
 vals = {"RTMP_URL": sys.argv[1].strip(), "STREAM_KEY": sys.argv[2].strip()}
+if sys.argv[3].strip(): vals.update(DOMAIN=sys.argv[3].strip(), PUBLIC_URL="https://" + sys.argv[3].strip())
 lines = [l for l in open(".env").read().splitlines() if l.split("=", 1)[0] not in vals]
 open(".env", "w").write("\n".join(lines + [f"{k}={v}" for k, v in vals.items()]) + "\n")
 PY

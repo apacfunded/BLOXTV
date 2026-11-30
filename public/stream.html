@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BloxTV Live</title>
+<title>TownTV Live</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=Montserrat:wght@800&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
@@ -21,7 +21,7 @@
   .phone { width:620px; height:1000px; border-radius:48px; background:linear-gradient(180deg,#8a1f2a,#5b1119 60%,#3f0b11); padding:28px 28px 60px; box-shadow:0 40px 90px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.12); position:relative; }
   .phone::before { content:""; position:absolute; left:50%; top:-30px; width:80px; height:40px; margin-left:-40px; border-radius:40px 40px 8px 8px; background:radial-gradient(circle at 50% 35%, #ff6b7a, var(--accent) 55%, #7a0f1b); box-shadow:0 0 36px rgba(255,59,78,.7); animation:siren 1.1s steps(2) infinite; }
   @keyframes siren { 50% { box-shadow:0 0 70px rgba(255,59,78,1), 0 0 120px rgba(255,59,78,.5) } }
-  .phone::after { content:"BLOXTV"; position:absolute; left:40px; bottom:18px; font:700 20px 'Chakra Petch'; letter-spacing:.14em; color:#ffd7dc; }
+  .phone::after { content:"TOWNTV"; position:absolute; left:40px; bottom:18px; font:700 20px 'Chakra Petch'; letter-spacing:.14em; color:#ffd7dc; }
   .knobs { position:absolute; right:40px; bottom:14px; display:flex; gap:12px; }
   .knobs i { width:26px; height:26px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #d8d8d8, #6b6b6b 60%, #3a3a3a); box-shadow:0 2px 4px rgba(0,0,0,.6); }
   .portrait .phone { width:596px; height:1040px; }
@@ -94,7 +94,7 @@
 <div class="stage" id="stage">
   <div class="phone" id="phone"><span class="tag" id="tag">NOW PLAYING</span><div class="off" aria-hidden="true"><span>Episode 1<br>premieres here</span></div><span class="knobs" aria-hidden="true"><i></i><i></i></span></div>
   <div class="side">
-    <div class="brand"><div class="block" aria-hidden="true"></div><div><h1 id="town">BloxTV</h1><div class="ticker" id="ticker"></div></div></div>
+    <div class="brand"><div class="block" aria-hidden="true"></div><div><h1 id="town">TownTV</h1><div class="ticker" id="ticker"></div></div></div>
     <div class="card" id="status"></div>
     <div class="card">
       <div class="label">Next episode</div>
@@ -259,7 +259,7 @@
   async function load() {
     S = await (await fetch("/api/state")).json();
     document.documentElement.style.setProperty("--c", S.coin.color);
-    $("#town").textContent = S.coin.name || "BloxTV";
+    $("#town").textContent = S.coin.name || "TownTV";
     $("#ticker").textContent = `$${S.coin.ticker} · ${S.coin.town} · live on pump.fun`;
     $("#ca").textContent = S.coin.mint ? S.coin.mint.slice(0, 6) + "…" + S.coin.mint.slice(-6) : "";
     renderFund(); renderStatus(); renderEps(); renderVote();

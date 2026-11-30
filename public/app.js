@@ -77,7 +77,7 @@
       tv?.destroy(); tv = null; tvId = null; boardKey = null; listSig = "";
       pageKey = path; page = PAGES[path]; app.innerHTML = page.html(); page.mount?.();
       scrollTo({ top: 0, behavior: "instant" });
-      document.title = (path === "/" ? "" : `${$("#nav a[aria-current]")?.textContent} · `) + "BloxTV";
+      document.title = (path === "/" ? "" : `${$("#nav a[aria-current]")?.textContent} · `) + "TownTV";
     }
     page.update();
   }
@@ -96,7 +96,7 @@
       : `<a class="btn btn-buy" aria-disabled="true" title="Opens when the coin launches">Buy $${esc(c().ticker)}${cls === "bar" ? "" : " · at launch"}</a>`;
     return `<div class="cta-pair ${cls}">${buy}<a class="btn btn-launch" href="/launch" data-link>Launch a town</a></div>`;
   }
-  // One card per coin on BloxTV, plus a "your town could be next" card.
+  // One card per coin on TownTV, plus a "your town could be next" card.
   function coinCards() {
     const n = ready().length, { number, stage } = current();
     const pct = stage > 0 ? 100 : Math.round(S.fund.progress * 100);
@@ -212,12 +212,12 @@
         <li><a href="/live" data-link><span class="n" aria-hidden="true">3</span><b>Watch it premiere</b><span>live on the stream</span></a></li>
       </ol>
 
-      <div class="coins-head"><h2>Coins on BloxTV</h2><a href="/towns" data-link>See all →</a></div>
+      <div class="coins-head"><h2>Coins on TownTV</h2><a href="/towns" data-link>See all →</a></div>
       <div class="coin-row" id="coin-row"></div>
 
-      <div class="tv-wrap"><div class="tv on-air" aria-label="BloxTV">
+      <div class="tv-wrap"><div class="tv on-air" aria-label="TownTV">
         <div class="screen" id="screen"></div>
-        <div class="tv-controls"><span class="tv-badge">BloxTV · ${esc(c().town)}</span><span class="knobs"><span class="knob"></span><span class="knob"></span></span></div>
+        <div class="tv-controls"><span class="tv-badge">TownTV · ${esc(c().town)}</span><span class="knobs"><span class="knob"></span><span class="knob"></span></span></div>
       </div></div>
       <div class="tv-caption">
         <strong id="tv-title"></strong>
@@ -234,7 +234,7 @@
     mountTV($("#screen"));
     $("#home-status").textContent = stageWord(stage, number);
     const onTrailer = tvId === "trailer";
-    $("#tv-title").textContent = onTrailer ? "Now playing: the BloxTV trailer" : latest ? `Now playing: Season ${latest.season}, Episode ${latest.number}` : "Nothing aired yet";
+    $("#tv-title").textContent = onTrailer ? "Now playing: the TownTV trailer" : latest ? `Now playing: Season ${latest.season}, Episode ${latest.number}` : "Nothing aired yet";
     $("#tv-sub").textContent = onTrailer ? "Every coin gets its own show. Fees pay for the story." : latest ? `“${latest.cliffhanger || latest.scenes.at(-1)?.line || latest.title}”` : "The pilot premieres the moment the fund is full.";
     $("#channels").innerHTML = [c().trailer && `<button class="chan ${onTrailer ? "on" : ""}" data-chan="trailer" type="button">Trailer</button>`, latest && `<button class="chan ${!onTrailer ? "on" : ""}" data-chan="episode" type="button">Episode ${latest.number}</button>`].filter(Boolean).join("");
     document.querySelectorAll("[data-chan]").forEach((b) => b.onclick = () => { tvMode = b.dataset.chan; tvId = null; mountTV($("#screen")); home.update(); });
@@ -468,7 +468,7 @@
     let p;
     if (ep.videoUrl) {
       $(".player-stage", d).innerHTML = `<video src="${esc(ep.videoUrl)}" controls autoplay playsinline></video>`;
-      bar.innerHTML = `<a class="btn" href="${esc(ep.videoUrl)}" download="bloxtv-ep${ep.number}.mp4">Download video</a><button class="btn" data-act="close">Close</button>`;
+      bar.innerHTML = `<a class="btn" href="${esc(ep.videoUrl)}" download="towntv-ep${ep.number}.mp4">Download video</a><button class="btn" data-act="close">Close</button>`;
     } else {
       bar.innerHTML = `<button class="btn" data-act="play">Pause</button><button class="btn" data-act="close">Close</button>`;
       const playBtn = $("[data-act=play]", d);
@@ -523,7 +523,7 @@
         </dl></section>
       </div>
       <section class="card section faq"><h2>Questions</h2>
-        <details><summary>Is it still a pump.fun coin?</summary><p>Yes. $${esc(c().ticker)} is a normal pump.fun coin with the normal bonding curve and trading. BloxTV only reads the creator fees and makes the show.</p></details>
+        <details><summary>Is it still a pump.fun coin?</summary><p>Yes. $${esc(c().ticker)} is a normal pump.fun coin with the normal bonding curve and trading. TownTV only reads the creator fees and makes the show.</p></details>
         <details><summary>Who writes the episodes?</summary><p>The viewers pick what happens by vote. A writer model turns it into a 7-scene script in the show's voice, and the clips, narration and captions are generated and edited automatically. The cast and the town stay the same every episode.</p></details>
         <details><summary>How do I vote?</summary><p>Type A, B or C in the pump.fun livestream chat, or tap an option on the Vote page. Each wallet gets one vote, and a new vote replaces the old one.</p></details>
         <details><summary>Where does an episode premiere?</summary><p>On the coin's pump.fun livestream, the moment it's rendered. It's also added to the Episodes page, where you can download it to post.</p></details>
@@ -536,7 +536,7 @@
   function launch() {}
   launch.html = () => `
     <section class="page wrap">
-      <div class="page-head"><span class="soon">Opens after $${esc(c().ticker)}</span><h1>Launch a town</h1><p>Every coin on BloxTV gets its own narrator, its own town and its own 24/7 show, paid for by its trading fees. Here's the deal.</p></div>
+      <div class="page-head"><span class="soon">Opens after $${esc(c().ticker)}</span><h1>Launch a town</h1><p>Every coin on TownTV gets its own narrator, its own town and its own 24/7 show, paid for by its trading fees. Here's the deal.</p></div>
       <div class="home-grid">
         <div class="tile"><span class="k">1 · Launch</span><h3>No launch fee</h3><p>You pay pump.fun's normal costs and nothing else. Give your town a name and three facts.</p></div>
         <div class="tile"><span class="k">2 · Fees</span><h3>Trades pay for the show</h3><p>When launches open, 60% of every creator fee goes into your town's episode fund, 20% is yours and 20% runs the platform.</p></div>
@@ -546,7 +546,7 @@
         <section class="card"><h2>What your town gets</h2><ol class="steps">
           <li><b>A narrator and a cast</b> in the same blocky style as ${esc(c().town)}, designed from your three facts.</li>
           <li><b>A story that never stops.</b> Every episode ends on a cliffhanger with three ways it could go. Your holders vote in the pump.fun chat.</li>
-          <li><b>A 24/7 livestream</b> with the vote, the fee bar and every episode, plus a page on BloxTV.</li>
+          <li><b>A 24/7 livestream</b> with the vote, the fee bar and every episode, plus a page on TownTV.</li>
           <li><b>A season every 10 episodes</b>, replayed in full on the stream when it ends.</li>
         </ol></section>
         <section class="card"><h2>What launching will look like</h2>
@@ -560,7 +560,7 @@
       </div>
       <section class="card section faq"><h2>Questions</h2>
         <details><summary>When does launching open?</summary><p>After $${esc(c().ticker)} has run its first episodes. The opening is announced on X first.</p></details>
-        <details><summary>Does my coin stay a normal pump.fun coin?</summary><p>Yes. Normal bonding curve, normal trading. BloxTV only reads the creator fees and makes the show.</p></details>
+        <details><summary>Does my coin stay a normal pump.fun coin?</summary><p>Yes. Normal bonding curve, normal trading. TownTV only reads the creator fees and makes the show.</p></details>
         <details><summary>What if nobody trades?</summary><p>Then the fund fills slowly and episodes come slowly. Nothing is charged to you; the show only costs what the fees pay for.</p></details>
         <details><summary>Can I choose the story?</summary><p>You set the town and its facts. From there your holders vote on every cliffhanger, like they do for ${esc(c().town)}.</p></details>
       </section>
@@ -572,7 +572,7 @@
     const d = document.createElement("dialog");
     d.className = "launch";
     d.innerHTML = `<span class="soon">Opens after $${esc(c().ticker)}</span><h2>Launch a town</h2>
-      <p class="muted">This is what launching will look like. Every coin on BloxTV gets its own narrator, its own town and its own 24/7 show, paid for by its trading fees.</p>
+      <p class="muted">This is what launching will look like. Every coin on TownTV gets its own narrator, its own town and its own 24/7 show, paid for by its trading fees.</p>
       <div class="form" aria-hidden="true">
         <label>Town name<input value="Emberfall" readonly></label>
         <label>What's strange about it<input value="The volcano hums a different song every night" readonly></label>
