@@ -15,8 +15,10 @@ ask() { # ask <label> <current value> [secret]; prints the answer, or the curren
 }
 
 echo; echo "== 1/4 The coin (press Enter to keep the value in brackets)"
-NAME=$(ask "Coin name" "$(cfg name)")
-TICKER=$(ask "Ticker, without the \$" "$(cfg ticker)")
+NCUR=$(cfg name); TCUR=$(cfg ticker)   # the show was renamed: offer the new name in place of the old one
+[ "$NCUR" = "BloxTV" ] && NCUR="TownTV"; [ "$TCUR" = "BLOXTV" ] && TCUR="TOWNTV"
+NAME=$(ask "Coin name" "$NCUR")
+TICKER=$(ask "Ticker, without the \$" "$TCUR")
 MINT=$(ask "Mint address (from the coin's pump.fun URL)" "$(cfg mint)")
 WALLET=$(ask "Creator wallet (the wallet that made the coin)" "$(cfg creatorWallet)")
 XCUR=$(cfg x); case "$XCUR" in *BloxTV_Sol*|"") XCUR="https://x.com/townTV_sol";; esac   # the old account is gone
